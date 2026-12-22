@@ -1,0 +1,48 @@
+name: Build APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Fayllarni papkalarga joylash
+        run: |
+          mkdir -p www android-mod
+          mv index.html three.min.js cover.jpg www/
+          mv MainActivity.java android-mod/
+      - run: npm install
+      - run: npx cap add android
+      - name: Landscape orientation
+        run: sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' android/app/src/main/AndroidManifest.xml
+      - name: App icon
+        run: |
+          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
+            n=${d%%:*}; s=${d##*:}
+            mkdir -p android/app/src/main/res/mipmap-$n
+            for f in ic_launcher ic_launcher_round ic_launcher_foreground; do
+              convert icon.png -resize ${s}x${s} android/app/src/main/res/mipmap-$n/$f.png
+            done
+          done
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+      - name: .uzbmod fayllarini ochish
+        run: |
+          F=android/app/src/main/AndroidManifest.xml
+          sed -i 's#</activity>#<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="content" android:mimeType="application/octet-stream"/></intent-filter></activity>#' $F
+          cp android-mod/MainActivity.java android/app/src/main/java/uz/shahar/haydovchisi/MainActivity.java
+      - run: npx cap sync android
+      - name: Build debug APK
+        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shahar-haydovchisi-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
