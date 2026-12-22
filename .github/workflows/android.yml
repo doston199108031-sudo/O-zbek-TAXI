@@ -26,6 +26,7 @@ jobs:
         run: sed -i 's/<activity /<activity android:screenOrientation="sensorLandscape" /' android/app/src/main/AndroidManifest.xml
       - name: App icon
         run: |
+          command -v convert || { sudo apt-get update && sudo apt-get install -y imagemagick; }
           for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
             n=${d%%:*}; s=${d##*:}
             mkdir -p android/app/src/main/res/mipmap-$n
