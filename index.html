@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Oʻzbek TAXI</title>
 <meta name="claude:search" content="Past poligonli 3D shahar bo'ylab mashina haydash o'yini. Ko'chalarda erkin yuring, yo'ldagi mashinalarga uring, drift qiling. Telefonda ekrandagi tugmalar, kompyuterda klaviatura bilan boshqariladi. Ochiq dunyo haydash o'yinlarini eslatadi.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -271,12 +271,20 @@ var camera=new T.PerspectiveCamera(62,1,0.8,700);
 
 var QDPR=coarse?1.5:2;
 function resize(){
-  var vw=window.innerWidth,vh=window.innerHeight,k=Math.min(vw/1280,vh/720),dpr=Math.min(window.devicePixelRatio||1,QDPR);
-  $('stage').style.transform='translate('+((vw-1280*k)/2)+'px,'+((vh-720*k)/2)+'px) scale('+k+')';
-  renderer.setPixelRatio(1);renderer.setSize(Math.round(1280*k*dpr),Math.round(720*k*dpr),false);
+  /* ko'rinayotgan qismga (visualViewport) moslanadi: WebView zoom bo'lib qolsa ham sahna sig'adi */
+  var vv=window.visualViewport,vw=vv?vv.width:window.innerWidth,vh=vv?vv.height:window.innerHeight,ox=vv?vv.offsetLeft:0,oy=vv?vv.offsetTop:0;
+  var k=Math.min(vw/1280,vh/720),dpr=Math.min(window.devicePixelRatio||1,QDPR);
+  $('stage').style.transform='translate('+(ox+(vw-1280*k)/2)+'px,'+(oy+(vh-720*k)/2)+'px) scale('+k+')';
+  var z=vv?vv.scale||1:1;
+  renderer.setPixelRatio(1);renderer.setSize(Math.round(1280*k*dpr*z),Math.round(720*k*dpr*z),false);
   camera.aspect=16/9;camera.updateProjectionMatrix();
 }
+if(window.visualViewport){window.visualViewport.addEventListener('resize',resize);window.visualViewport.addEventListener('scroll',resize);}
 window.addEventListener('resize',resize);resize();
+/* APK: ekran o'lchami kech aniqlansa ham sahnani 16:9 qilib qayta moslaydi */
+var fitKey='';
+setInterval(function(){var v=window.visualViewport,k=window.innerWidth+'x'+window.innerHeight+(v?':'+[v.width,v.height,v.offsetLeft,v.offsetTop].join(','):'');if(k!==fitKey){fitKey=k;window.scrollTo(0,0);resize();}},300);
+['orientationchange','pageshow','focus'].forEach(function(n){window.addEventListener(n,function(){fitKey='';});});
 
 /* sky dome: kun/tun, quyosh, oy, yulduzlar */
 var R_SKY=520,skyCols,skyW,skyGeo,sunDisc,moonDisc,starPts,starMat;
